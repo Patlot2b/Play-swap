@@ -16,6 +16,7 @@ import {
   isAddress,
   parseUnits,
   type Address,
+  type PublicClient,
 } from "viem";
 
 export const runtime = "nodejs";
@@ -45,7 +46,7 @@ const fail = (message: string, status = 400) =>
 const isInteger = (value: unknown, min: number, max: number): value is number =>
   typeof value === "number" && Number.isSafeInteger(value) && value >= min && value <= max;
 
-async function tokenInfo(client: ReturnType<typeof createPublicClient>, address: Address) {
+async function tokenInfo(client: PublicClient, address: Address) {
   const [symbol, decimals] = await Promise.all([
     client.readContract({ address, abi: erc20Abi, functionName: "symbol" }),
     client.readContract({ address, abi: erc20Abi, functionName: "decimals" }),
