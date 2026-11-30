@@ -339,7 +339,7 @@ export default function Home() {
                 <div>
                   <strong>Position #{position.tokenId}</strong>
                   <div className="addressText">{position.pool}</div>
-                  <caption>Bins {position.lowerBinId} to {position.upperBinId}</caption>
+                  <p className="positionBins">Bins {position.lowerBinId} to {position.upperBinId}</p>
                 </div>
                 <button className="smallAction" type="button" onClick={() => { setLpPool(position.pool); setPositionId(position.tokenId); }}>Use position</button>
               </div>)}
