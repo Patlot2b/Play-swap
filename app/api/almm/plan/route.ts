@@ -95,7 +95,7 @@ export async function POST(request: NextRequest) {
         return fail(`Jumlah input harus angka desimal dengan maksimal ${input.decimals} digit pecahan.`);
       }
       const includedAmountIn = parseUnits(amountText, input.decimals);
-      if (includedAmountIn <= 0n) return fail("Jumlah input harus lebih besar dari nol.");
+      if (includedAmountIn <= BigInt(0)) return fail("Jumlah input harus lebih besar dari nol.");
 
       if (action === "quote") {
         const quoteResult = await sdk.quoteExactInput(includedAmountIn, baseForQuote);
