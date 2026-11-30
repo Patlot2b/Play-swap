@@ -134,7 +134,7 @@ export default function Home() {
     // Simulate the exact call immediately before requesting a wallet signature.
     await window.ethereum.request({ method: "eth_call", params: [params, "latest"] });
     const hash = await window.ethereum.request({ method: "eth_sendTransaction", params: [params] }) as string;
-    setHistory(items => [{ label, hash, status: "pending" }, ...items].slice(0, 8));
+    setHistory(items => [{ label, hash, status: "pending" as const }, ...items].slice(0, 8));
     await waitReceipt(hash);
     return hash;
   }
