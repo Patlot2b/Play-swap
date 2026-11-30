@@ -15,32 +15,32 @@ declare global {
 
 type Tab = "swap" | "pools" | "create";
 type Preflight = {
-  ok: boolean;
-  error?: string;
-  mode?: string;
-  chainId?: number;
-  factory?: string;
+  ok: boolean; error?: string; chainId?: number; factory?: string;
   base?: { address: string; symbol: string; decimals: number };
   quote?: { address: string; symbol: string; decimals: number };
-  binStepBps?: number;
-  activeId?: number;
-  predictedPool?: string;
-  transactionPrepared?: boolean;
-  transactionSent?: boolean;
-  note?: string;
+  binStepBps?: number; activeId?: number; predictedPool?: string; note?: string;
+};
+type PoolData = {
+  ok: boolean; error?: string; chainId?: number; pool?: string;
+  pair?: { base: { address: string; symbol: string; decimals: number }; quote: { address: string; symbol: string; decimals: number } };
+  binStepBps?: number; activeId?: number; currentFeeBps?: number; status?: string;
+  reserves?: { base: string; quote: string; totalShares: string };
 };
 
 export default function Home() {
   const [account, setAccount] = useState("");
   const [chainId, setChainId] = useState<number | null>(null);
   const [status, setStatus] = useState("Wallet not connected");
-  const [tab, setTab] = useState<Tab>("create");
+  const [tab, setTab] = useState<Tab>("pools");
   const [baseToken, setBaseToken] = useState("");
   const [quoteToken, setQuoteToken] = useState("");
   const [binStep, setBinStep] = useState("25");
   const [activeId, setActiveId] = useState("0");
   const [preflight, setPreflight] = useState<Preflight | null>(null);
   const [checking, setChecking] = useState(false);
+  const [poolAddress, setPoolAddress] = useState("");
+  const [poolData, setPoolData] = useState<PoolData | null>(null);
+  const [poolLoading, setPoolLoading] = useState(false);
   const [copied, setCopied] = useState(false);
 
   async function connectWallet() {
@@ -70,12 +70,25 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ baseToken, quoteToken, binStepBps: binStep, activeId }),
       });
-      const result = (await response.json()) as Preflight;
-      setPreflight(result);
+      setPreflight(await response.json() as Preflight);
     } catch {
       setPreflight({ ok: false, error: "Tidak dapat menghubungi layanan preflight. Coba lagi nanti." });
     } finally {
       setChecking(false);
+    }
+  }
+
+  async function inspectPool(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPoolLoading(true);
+    setPoolData(null);
+    try {
+      const response = await fetch(`/api/almm/pool?pool=${encodeURIComponent(poolAddress.trim())}`);
+      setPoolData(await response.json() as PoolData);
+    } catch {
+      setPoolData({ ok: false, error: "Tidak dapat membaca data pool. Periksa koneksi dan coba lagi." });
+    } finally {
+      setPoolLoading(false);
     }
   }
 
@@ -120,22 +133,49 @@ export default function Home() {
           {tab === "swap" && (
             <div className="panelBody">
               <div className="sectionHead"><div><span className="eyebrow">ALMM TRADING</span><h2>Swap tokens</h2></div><span className="pill">COMING NEXT</span></div>
-              <div className="emptyState"><div className="emptyIcon">⇄</div><h3>Swap route not connected</h3><p>Swap quotes and transaction planning will be enabled after a verified ALMM pool is discovered and the SDK route checks are connected.</p></div>
-              <p className="notice">No token approvals or swap transactions can be submitted from this screen yet.</p>
+              <div className="emptyState"><div className="emptyIcon">⇄</div><h3>Swap route not connected</h3><p>Swap quotes and transaction planning will be added after pool discovery and the official route checks are verified.</p></div>
+              <p className="notice">This screen is read-only. It does not request token approvals or submit swap transactions.</p>
             </div>
           )}
 
           {tab === "pools" && (
             <div className="panelBody">
-              <div className="sectionHead"><div><span className="eyebrow">ALMM MARKETS</span><h2>Pool explorer</h2></div><span className="pill">COMING NEXT</span></div>
-              <div className="emptyState"><div className="emptyIcon">◫</div><h3>Pool index not connected</h3><p>The next integration step is a read-only pool registry and pool-state viewer using the verified Ammora deployment.</p></div>
+              <div className="sectionHead"><div><span className="eyebrow">ALMM MARKETS</span><h2>Pool explorer</h2></div><span className="pill">READ ONLY</span></div>
+              <p className="notice">Enter a pool address on GIWA Sepolia to inspect its ALMM state. This lookup does not prove the pool is factory-approved.</p>
+              <form className="preflightForm" onSubmit={inspectPool}>
+                <label>ALMM pool address<input value={poolAddress} onChange={e => setPoolAddress(e.target.value)} placeholder="0x..." required spellCheck={false} /></label>
+                <button className="actionButton" type="submit" disabled={poolLoading}>{poolLoading ? "Reading pool state..." : "Inspect pool"}</button>
+              </form>
+              {poolData && (
+                <div className={poolData.ok ? "resultBox success" : "resultBox error"}>
+                  <strong>{poolData.ok ? "Pool state loaded" : "Pool lookup failed"}</strong>
+                  {poolData.error && <p>{poolData.error}</p>}
+                  {poolData.ok && poolData.pair && poolData.reserves && (
+                    <>
+                      <h3>{poolData.pair.base.symbol} / {poolData.pair.quote.symbol}</h3>
+                      <div className="detail"><span>Chain ID</span><strong>{poolData.chainId}</strong></div>
+                      <div className="detail"><span>Bin step</span><strong>{poolData.binStepBps} bps</strong></div>
+                      <div className="detail"><span>Active bin ID</span><strong>{poolData.activeId}</strong></div>
+                      <div className="detail"><span>Current fee</span><strong>{poolData.currentFeeBps} bps</strong></div>
+                      <div className="detail"><span>Pool status</span><strong>{poolData.status}</strong></div>
+                      <div className="divider" />
+                      <div className="detail"><span>Active-bin {poolData.pair.base.symbol}</span><strong>{poolData.reserves.base}</strong></div>
+                      <div className="detail"><span>Active-bin {poolData.pair.quote.symbol}</span><strong>{poolData.reserves.quote}</strong></div>
+                      <div className="detail"><span>Total bin shares</span><strong>{poolData.reserves.totalShares}</strong></div>
+                      <div className="addressText">{poolData.pool}</div>
+                      <button className="copyButton" type="button" onClick={() => poolData.pool && copyText(poolData.pool)}>{copied ? "Copied" : "Copy pool address"}</button>
+                      <p>Raw reserve amounts are shown in base units. Verify pool provenance before relying on this data for transactions.</p>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
           {tab === "create" && (
             <div className="panelBody">
               <div className="sectionHead"><div><span className="eyebrow">AMMORA ALMM</span><h2>Pool preflight</h2></div><span className="pill">READ ONLY</span></div>
-              <div className="noticeBlock"><strong>Check compatibility before creating a pool</strong><p>Enter two ERC-20 token addresses on GIWA Sepolia. Ammora SDK will run its pool-creation preflight and return the predicted pool address if the pair passes.</p></div>
+              <div className="noticeBlock"><strong>Check compatibility before creating a pool</strong><p>Enter two ERC-20 token addresses on GIWA Sepolia. Ammora SDK runs its pool-creation preflight and returns a predicted pool address if the pair passes.</p></div>
               <form className="preflightForm" onSubmit={runPreflight}>
                 <label>Base token address<input value={baseToken} onChange={e => setBaseToken(e.target.value)} placeholder="0x..." required spellCheck={false} /></label>
                 <label>Quote token address<input value={quoteToken} onChange={e => setQuoteToken(e.target.value)} placeholder="0x..." required spellCheck={false} /></label>
@@ -162,7 +202,7 @@ export default function Home() {
                   )}
                 </div>
               )}
-              <p className="notice">This check does not create a pool, prepare a wallet transaction, or move tokens. Native ETH is not accepted as an ERC-20 address in this form.</p>
+              <p className="notice">This check does not create a pool, prepare a wallet transaction, or move tokens. Native ETH is not an ERC-20 address in this form.</p>
             </div>
           )}
         </div>
@@ -175,6 +215,7 @@ export default function Home() {
           <div className="detail"><span>Network</span><strong>GIWA Sepolia</strong></div>
           <div className="detail"><span>Chain ID</span><strong>91342</strong></div>
           <div className="detail"><span>SDK</span><strong>0.3.9</strong></div>
+          <div className="detail"><span>Pool explorer</span><strong className="pending">Read only</strong></div>
           <div className="detail"><span>Pool creation</span><strong className="pending">Preflight only</strong></div>
           <div className="detail"><span>Swap execution</span><strong className="pending">Disabled</strong></div>
           <div className="divider" />
