@@ -3,7 +3,6 @@
 import { useState } from "react";
 
 const CHAIN_ID = 91342;
-const TAMM = "0x10B3Cc2fc981277Ada576891CF649D0ABA768B06";
 const EXPLORER = "https://sepolia-explorer.giwa.io";
 
 declare global {
@@ -15,12 +14,33 @@ declare global {
 }
 
 type Tab = "swap" | "pools" | "create";
+type Preflight = {
+  ok: boolean;
+  error?: string;
+  mode?: string;
+  chainId?: number;
+  factory?: string;
+  base?: { address: string; symbol: string; decimals: number };
+  quote?: { address: string; symbol: string; decimals: number };
+  binStepBps?: number;
+  activeId?: number;
+  predictedPool?: string;
+  transactionPrepared?: boolean;
+  transactionSent?: boolean;
+  note?: string;
+};
 
 export default function Home() {
   const [account, setAccount] = useState("");
   const [chainId, setChainId] = useState<number | null>(null);
   const [status, setStatus] = useState("Wallet not connected");
-  const [tab, setTab] = useState<Tab>("swap");
+  const [tab, setTab] = useState<Tab>("create");
+  const [baseToken, setBaseToken] = useState("");
+  const [quoteToken, setQuoteToken] = useState("");
+  const [binStep, setBinStep] = useState("25");
+  const [activeId, setActiveId] = useState("0");
+  const [preflight, setPreflight] = useState<Preflight | null>(null);
+  const [checking, setChecking] = useState(false);
   const [copied, setCopied] = useState(false);
 
   async function connectWallet() {
@@ -40,11 +60,30 @@ export default function Home() {
     }
   }
 
-  async function copyAddress() {
+  async function runPreflight(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setChecking(true);
+    setPreflight(null);
     try {
-      await navigator.clipboard.writeText(TAMM);
+      const response = await fetch("/api/almm/preflight", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ baseToken, quoteToken, binStepBps: binStep, activeId }),
+      });
+      const result = (await response.json()) as Preflight;
+      setPreflight(result);
+    } catch {
+      setPreflight({ ok: false, error: "Tidak dapat menghubungi layanan preflight. Coba lagi nanti." });
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  async function copyText(value: string) {
+    try {
+      await navigator.clipboard.writeText(value);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 1600);
+      window.setTimeout(() => setCopied(false), 1500);
     } catch {
       setStatus("Clipboard access is unavailable in this browser.");
     }
@@ -65,9 +104,9 @@ export default function Home() {
       </nav>
 
       <section className="hero">
-        <div className="eyebrow">AMMORA ALMM · GIWA SEPOLIA</div>
-        <h1>Explore the<br /><span>testnet.</span></h1>
-        <p>A community-built interface for exploring Ammora liquidity markets.</p>
+        <div className="eyebrow">POWERED BY AMMORA SDK · GIWA SEPOLIA</div>
+        <h1>Liquidity<br /><span>in motion.</span></h1>
+        <p>Play Swap is an independent interface built around Ammora ALMM.</p>
       </section>
 
       <section className="workspace">
@@ -80,68 +119,71 @@ export default function Home() {
 
           {tab === "swap" && (
             <div className="panelBody">
-              <div className="sectionHead"><div><span className="eyebrow">TRADE VIEW</span><h2>Token pair</h2></div><span className="pill">TESTNET</span></div>
-              <div className="assetBox">
-                <div className="assetLabel">Base token</div>
-                <div className="assetRow"><span className="amountPlaceholder">TAMM</span><span className="token">ERC-20</span></div>
-                <div className="assetFoot">GIWA Sepolia token</div>
-              </div>
-              <div className="switchIcon">↕</div>
-              <div className="assetBox">
-                <div className="assetLabel">Quote asset</div>
-                <div className="assetRow"><span className="amountPlaceholder">Not verified</span><span className="token">TBD</span></div>
-                <div className="assetFoot">Native ETH / wrapped asset support must be checked against the selected ALMM deployment.</div>
-              </div>
-              <button className="actionButton" disabled>Read-only preview</button>
-              <p className="notice">This interface does not submit swaps or request token approvals. The pair, quote-asset policy and supported route have not yet been verified.</p>
+              <div className="sectionHead"><div><span className="eyebrow">ALMM TRADING</span><h2>Swap tokens</h2></div><span className="pill">COMING NEXT</span></div>
+              <div className="emptyState"><div className="emptyIcon">⇄</div><h3>Swap route not connected</h3><p>Swap quotes and transaction planning will be enabled after a verified ALMM pool is discovered and the SDK route checks are connected.</p></div>
+              <p className="notice">No token approvals or swap transactions can be submitted from this screen yet.</p>
             </div>
           )}
 
           {tab === "pools" && (
             <div className="panelBody">
-              <div className="sectionHead"><div><span className="eyebrow">LIQUIDITY</span><h2>Pool explorer</h2></div><span className="pill">READ ONLY</span></div>
-              <div className="emptyState"><div className="emptyIcon">◫</div><h3>Pool data not connected</h3><p>Pool listings will appear here after the official GIWA Sepolia ALMM Factory and read provider are verified.</p></div>
-              <div className="assetBox compact">
-                <div className="assetLabel">Candidate asset</div>
-                <div className="pairLine"><strong>TAMM</strong><span>·</span><strong>Quote asset pending</strong></div>
-                <div className="assetFoot">No existing pool is confirmed by this interface</div>
-              </div>
+              <div className="sectionHead"><div><span className="eyebrow">ALMM MARKETS</span><h2>Pool explorer</h2></div><span className="pill">COMING NEXT</span></div>
+              <div className="emptyState"><div className="emptyIcon">◫</div><h3>Pool index not connected</h3><p>The next integration step is a read-only pool registry and pool-state viewer using the verified Ammora deployment.</p></div>
             </div>
           )}
 
           {tab === "create" && (
             <div className="panelBody">
-              <div className="sectionHead"><div><span className="eyebrow">ALMM</span><h2>Pool readiness</h2></div><span className="pill">PREFLIGHT</span></div>
-              <div className="noticeBlock"><strong>Deployment verification required</strong><p>ALMM pool creation requires the correct GIWA Sepolia deployment, a supported pair, an allowed bin step and a check that a pool does not already exist. This screen is read-only and does not prepare a wallet transaction.</p></div>
-              <div className="detail"><span>Base token</span><strong>TAMM</strong></div>
-              <div className="addressText">{TAMM}</div>
-              <div className="detail"><span>Quote asset</span><strong>Not verified</strong></div>
-              <div className="detail"><span>Factory / Config</span><strong>Not verified</strong></div>
-              <button className="actionButton" disabled>Read-only mode</button>
-              <p className="notice">Native ETH for gas and an ERC-20 quote token are different asset types. No WETH address is assumed or hard-coded.</p>
+              <div className="sectionHead"><div><span className="eyebrow">AMMORA ALMM</span><h2>Pool preflight</h2></div><span className="pill">READ ONLY</span></div>
+              <div className="noticeBlock"><strong>Check compatibility before creating a pool</strong><p>Enter two ERC-20 token addresses on GIWA Sepolia. Ammora SDK will run its pool-creation preflight and return the predicted pool address if the pair passes.</p></div>
+              <form className="preflightForm" onSubmit={runPreflight}>
+                <label>Base token address<input value={baseToken} onChange={e => setBaseToken(e.target.value)} placeholder="0x..." required spellCheck={false} /></label>
+                <label>Quote token address<input value={quoteToken} onChange={e => setQuoteToken(e.target.value)} placeholder="0x..." required spellCheck={false} /></label>
+                <div className="formGrid">
+                  <label>Bin step (bps)<input type="number" min="1" max="10000" step="1" value={binStep} onChange={e => setBinStep(e.target.value)} required /></label>
+                  <label>Active ID<input type="number" step="1" value={activeId} onChange={e => setActiveId(e.target.value)} required /></label>
+                </div>
+                <button className="actionButton" type="submit" disabled={checking}>{checking ? "Checking with Ammora SDK..." : "Run ALMM preflight"}</button>
+              </form>
+              {preflight && (
+                <div className={preflight.ok ? "resultBox success" : "resultBox error"}>
+                  <strong>{preflight.ok ? "SDK preflight passed" : "Preflight could not pass"}</strong>
+                  {preflight.error && <p>{preflight.error}</p>}
+                  {preflight.ok && (
+                    <>
+                      <div className="detail"><span>Chain ID</span><strong>{preflight.chainId}</strong></div>
+                      <div className="detail"><span>Factory</span><strong>{preflight.factory?.slice(0, 10)}…{preflight.factory?.slice(-6)}</strong></div>
+                      <div className="detail"><span>Pair</span><strong>{preflight.base?.symbol} / {preflight.quote?.symbol}</strong></div>
+                      <div className="detail"><span>Bin step</span><strong>{preflight.binStepBps} bps</strong></div>
+                      <div className="addressText">{preflight.predictedPool}</div>
+                      <button className="copyButton" type="button" onClick={() => preflight.predictedPool && copyText(preflight.predictedPool)}>{copied ? "Copied" : "Copy predicted pool"}</button>
+                      <p>{preflight.note}</p>
+                    </>
+                  )}
+                </div>
+              )}
+              <p className="notice">This check does not create a pool, prepare a wallet transaction, or move tokens. Native ETH is not accepted as an ERC-20 address in this form.</p>
             </div>
           )}
         </div>
 
         <aside className="infoCard">
           <span className="eyebrow">NETWORK STATUS</span>
-          <h3>{correctNetwork ? "GIWA Sepolia connected" : "Connect to get started"}</h3>
+          <h3>{correctNetwork ? "GIWA Sepolia connected" : "Connect your wallet"}</h3>
           <p>{status}</p>
           <div className="divider" />
           <div className="detail"><span>Network</span><strong>GIWA Sepolia</strong></div>
           <div className="detail"><span>Chain ID</span><strong>91342</strong></div>
-          <div className="detail"><span>Ammora SDK</span><strong>0.3.9</strong></div>
-          <div className="detail"><span>App mode</span><strong className="pending">Read only</strong></div>
+          <div className="detail"><span>SDK</span><strong>0.3.9</strong></div>
+          <div className="detail"><span>Pool creation</span><strong className="pending">Preflight only</strong></div>
+          <div className="detail"><span>Swap execution</span><strong className="pending">Disabled</strong></div>
           <div className="divider" />
-          <span className="eyebrow">TOKEN INFO</span>
-          <div className="tokenWatch"><strong>TAMM</strong><span>GIWA Sepolia</span></div>
-          <div className="addressText">{TAMM}</div>
-          <button className="copyButton" onClick={copyAddress}>{copied ? "Copied" : "Copy token address"}</button>
-          <a className="explorerLink" href={`${EXPLORER}/token/${TAMM}`} target="_blank" rel="noreferrer">View TAMM on explorer ↗</a>
+          <span className="eyebrow">EXPLORER</span>
+          <a className="explorerLink" href={EXPLORER} target="_blank" rel="noreferrer">Open GIWA Sepolia explorer ↗</a>
         </aside>
       </section>
 
-      <footer><span>PLAY SWAP</span><span>GIWA SEPOLIA · READ ONLY</span></footer>
+      <footer><span>PLAY SWAP</span><span>AMMORA ALMM · TESTNET</span></footer>
     </main>
   );
 }
