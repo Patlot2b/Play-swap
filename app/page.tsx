@@ -4,7 +4,6 @@ import { useState } from "react";
 
 const CHAIN_ID = 91342;
 const TAMM = "0x10B3Cc2fc981277Ada576891CF649D0ABA768B06";
-const WETH = "0x4200000000000000000000000000000000000006";
 const EXPLORER = "https://sepolia-explorer.giwa.io";
 
 declare global {
@@ -67,7 +66,7 @@ export default function Home() {
 
       <section className="hero">
         <div className="eyebrow">AMMORA ALMM · GIWA SEPOLIA</div>
-        <h1>Trade the<br /><span>testnet.</span></h1>
+        <h1>Explore the<br /><span>testnet.</span></h1>
         <p>A community-built interface for exploring Ammora liquidity markets.</p>
       </section>
 
@@ -81,20 +80,20 @@ export default function Home() {
 
           {tab === "swap" && (
             <div className="panelBody">
-              <div className="sectionHead"><div><span className="eyebrow">TRADE</span><h2>Token swap</h2></div><span className="pill">TESTNET</span></div>
+              <div className="sectionHead"><div><span className="eyebrow">TRADE VIEW</span><h2>Token pair</h2></div><span className="pill">TESTNET</span></div>
               <div className="assetBox">
-                <div className="assetLabel">You pay</div>
-                <div className="assetRow"><span className="amountPlaceholder">—</span><span className="token">WETH</span></div>
-                <div className="assetFoot">Wrapped native asset · GIWA Sepolia</div>
+                <div className="assetLabel">Base token</div>
+                <div className="assetRow"><span className="amountPlaceholder">TAMM</span><span className="token">ERC-20</span></div>
+                <div className="assetFoot">GIWA Sepolia token</div>
               </div>
-              <div className="switchIcon">↓</div>
+              <div className="switchIcon">↕</div>
               <div className="assetBox">
-                <div className="assetLabel">You receive</div>
-                <div className="assetRow"><span className="amountPlaceholder">—</span><span className="token">TAMM</span></div>
-                <div className="assetFoot">Token pair route has not been verified</div>
+                <div className="assetLabel">Quote asset</div>
+                <div className="assetRow"><span className="amountPlaceholder">Not verified</span><span className="token">TBD</span></div>
+                <div className="assetFoot">Native ETH / wrapped asset support must be checked against the selected ALMM deployment.</div>
               </div>
-              <button className="actionButton" disabled>Swap unavailable</button>
-              <p className="notice">Swap execution is not enabled. The exact ALMM pool, supported quote asset and live route must be verified before any transaction feature is added.</p>
+              <button className="actionButton" disabled>Read-only preview</button>
+              <p className="notice">This interface does not submit swaps or request token approvals. The pair, quote-asset policy and supported route have not yet been verified.</p>
             </div>
           )}
 
@@ -103,23 +102,23 @@ export default function Home() {
               <div className="sectionHead"><div><span className="eyebrow">LIQUIDITY</span><h2>Pool explorer</h2></div><span className="pill">READ ONLY</span></div>
               <div className="emptyState"><div className="emptyIcon">◫</div><h3>Pool data not connected</h3><p>Pool listings will appear here after the official GIWA Sepolia ALMM Factory and read provider are verified.</p></div>
               <div className="assetBox compact">
-                <div className="assetLabel">Candidate pair</div>
-                <div className="pairLine"><strong>TAMM</strong><span>/</span><strong>WETH</strong></div>
-                <div className="assetFoot">Candidate only · not a confirmed pool</div>
+                <div className="assetLabel">Candidate asset</div>
+                <div className="pairLine"><strong>TAMM</strong><span>·</span><strong>Quote asset pending</strong></div>
+                <div className="assetFoot">No existing pool is confirmed by this interface</div>
               </div>
             </div>
           )}
 
           {tab === "create" && (
             <div className="panelBody">
-              <div className="sectionHead"><div><span className="eyebrow">ALMM</span><h2>Create a pool</h2></div><span className="pill">PRE-FLIGHT</span></div>
-              <div className="noticeBlock"><strong>Deployment verification required</strong><p>The SDK preflight must confirm that the Factory supports both assets, the selected bin step is allowed, and the pair does not already exist. No pool transaction is submitted from this interface.</p></div>
+              <div className="sectionHead"><div><span className="eyebrow">ALMM</span><h2>Pool readiness</h2></div><span className="pill">PREFLIGHT</span></div>
+              <div className="noticeBlock"><strong>Deployment verification required</strong><p>ALMM pool creation requires the correct GIWA Sepolia deployment, a supported pair, an allowed bin step and a check that a pool does not already exist. This screen is read-only and does not prepare a wallet transaction.</p></div>
               <div className="detail"><span>Base token</span><strong>TAMM</strong></div>
               <div className="addressText">{TAMM}</div>
-              <div className="detail"><span>Quote token</span><strong>WETH</strong></div>
-              <div className="addressText">{WETH}</div>
-              <button className="actionButton" disabled>Pre-flight not yet available</button>
-              <p className="notice">Native ETH used for gas is not the same asset as ERC-20 WETH. The candidate pair is not represented as approved or supported.</p>
+              <div className="detail"><span>Quote asset</span><strong>Not verified</strong></div>
+              <div className="detail"><span>Factory / Config</span><strong>Not verified</strong></div>
+              <button className="actionButton" disabled>Read-only mode</button>
+              <p className="notice">Native ETH for gas and an ERC-20 quote token are different asset types. No WETH address is assumed or hard-coded.</p>
             </div>
           )}
         </div>
@@ -132,17 +131,17 @@ export default function Home() {
           <div className="detail"><span>Network</span><strong>GIWA Sepolia</strong></div>
           <div className="detail"><span>Chain ID</span><strong>91342</strong></div>
           <div className="detail"><span>Ammora SDK</span><strong>0.3.9</strong></div>
-          <div className="detail"><span>Trading</span><strong className="pending">Disabled</strong></div>
+          <div className="detail"><span>App mode</span><strong className="pending">Read only</strong></div>
           <div className="divider" />
-          <span className="eyebrow">TOKEN WATCH</span>
-          <div className="tokenWatch"><strong>TAMM</strong><span>Test token</span></div>
+          <span className="eyebrow">TOKEN INFO</span>
+          <div className="tokenWatch"><strong>TAMM</strong><span>GIWA Sepolia</span></div>
           <div className="addressText">{TAMM}</div>
           <button className="copyButton" onClick={copyAddress}>{copied ? "Copied" : "Copy token address"}</button>
           <a className="explorerLink" href={`${EXPLORER}/token/${TAMM}`} target="_blank" rel="noreferrer">View TAMM on explorer ↗</a>
         </aside>
       </section>
 
-      <footer><span>PLAY SWAP</span><span>GIWA SEPOLIA · TESTNET ONLY</span></footer>
+      <footer><span>PLAY SWAP</span><span>GIWA SEPOLIA · READ ONLY</span></footer>
     </main>
   );
 }
