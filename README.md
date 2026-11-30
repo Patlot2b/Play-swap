@@ -4,7 +4,7 @@ A GIWA Sepolia testnet DEX interface powered by the official Ammora ALMM SDK.
 
 ## Stack
 
-- Next.js 15 / React 19
+- Next.js 15.5.29 / React 19.1.2 (patched release line)
 - TypeScript
 - `@ammora-protocol/sdk@0.3.9`
 - GIWA Sepolia (chain ID `91342`)
