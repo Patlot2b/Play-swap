@@ -1,6 +1,6 @@
 # Play Swap
 
-A read-only DEX interface prototype for exploring Ammora ALMM on GIWA Sepolia.
+A GIWA Sepolia interface prototype powered by the official Ammora ALMM SDK.
 
 ## Stack
 
@@ -11,15 +11,26 @@ A read-only DEX interface prototype for exploring Ammora ALMM on GIWA Sepolia.
 
 ## Current implementation
 
-- Wallet connection and chain detection.
+- Wallet connection and GIWA Sepolia chain detection.
 - Swap, Pools, and Create Pool sections.
-- TAMM token explorer link and copy-address control.
-- Explicit read-only status; no approvals or transaction submission.
-- No unverified Factory, Config, WETH or quote-token address is hard-coded.
+- Server-side, read-only ALMM pool-creation preflight at `POST /api/almm/preflight`.
+- Token contract-code and ERC-20 metadata checks.
+- Ammora SDK `ALMMFactoryClient.planCreatePool` preflight and predicted pool address.
+- No private keys, seed phrases, or server-side signing credentials.
 
-TAMM token address:
+## Current limitations
 
-`0x10B3Cc2fc981277Ada576891CF649D0ABA768B06`
+The preflight endpoint does not submit transactions, create pools, approve tokens, or move funds. A successful preflight is not an on-chain deployment or a complete runtime-code-hash audit.
+
+Before enabling pool creation or swaps, the next steps are:
+
+1. Complete the official GIWA Sepolia deployment/runtime verification for the selected Ammora generation.
+2. Verify the Factory and all ALMM dependencies against reviewed runtime pins.
+3. Add read-only pool discovery and pool-state views.
+4. Add SDK quote and transaction planners with browser-wallet signing only after the deployment checks pass.
+5. Add liquidity management and swap flows with explicit user confirmation and transaction receipt verification.
+
+The interface accepts ERC-20 token addresses for preflight. Native ETH used for gas is not itself an ERC-20 token address; do not assume that it is a supported quote asset.
 
 ## Local development
 
@@ -30,12 +41,9 @@ npm install
 npm run dev
 ```
 
-## Verification notes
+## Safety
 
-The Ammora SDK 0.3.9 documentation describes ALMM pool creation as a token-pair operation with a preflight that checks supported assets, allowed bin step and duplicate pool state. The public SDK quickstart also requires selecting one deployment generation and verifying live contract runtime/state before preparing a transaction.
-
-This repository does not yet connect the ALMM read provider or execute any SDK planner. The quote asset and GIWA Sepolia Factory must be verified before adding a transaction flow. Native ETH for gas is not automatically an ERC-20 quote token, and no WETH address is assumed.
-
-- Testnet only; do not use real funds.
+- GIWA Sepolia testnet only.
 - Never put wallet secrets in frontend code or commit `.env`.
-- Do not interpret a UI status or SDK preview as an on-chain transaction.
+- Never share a private key or seed phrase.
+- A predicted pool address is not proof that a pool exists on-chain.
