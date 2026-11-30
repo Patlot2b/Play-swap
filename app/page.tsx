@@ -111,8 +111,11 @@ export default function Home() {
         method: "eth_getTransactionReceipt", params: [hash],
       }) as { status?: string; blockNumber?: string } | null;
       if (receipt) {
-        if (receipt.status !== "0x1") throw new Error(`Transaksi gagal/revert: ${EXPLORER_TX(hash)}`);
-        setHistory(items => [{ label: "Confirmed", hash, status: "confirmed" }, ...items].slice(0, 8));
+        if (receipt.status !== "0x1") {
+          setHistory(items => items.map(item => item.hash === hash ? { ...item, status: "failed" } : item));
+          throw new Error(`Transaksi gagal/revert: ${EXPLORER_TX(hash)}`);
+        }
+        setHistory(items => items.map(item => item.hash === hash ? { ...item, label: "Confirmed", status: "confirmed" } : item));
         return;
       }
       await new Promise(resolve => window.setTimeout(resolve, 2500));
@@ -128,7 +131,7 @@ export default function Home() {
     // Simulate the exact call immediately before requesting a wallet signature.
     await window.ethereum.request({ method: "eth_call", params: [params, "latest"] });
     const hash = await window.ethereum.request({ method: "eth_sendTransaction", params: [params] }) as string;
-    setHistory(items => [{ label: `${label} pending`, hash, status: "confirmed" }, ...items].slice(0, 8));
+    setHistory(items => [{ label, hash, status: "pending" }, ...items].slice(0, 8));
     await waitReceipt(hash);
     return hash;
   }
@@ -334,7 +337,7 @@ export default function Home() {
           {lastResult?.predictedPool && <div className="resultBox success"><strong>Predicted pool address</strong><div className="addressText">{String(lastResult.predictedPool)}</div></div>}
           {history.length > 0 && <div className="panelBody history">
             <div className="sectionHead"><h3>Recent transactions</h3><span className="pill">LOCAL SESSION</span></div>
-            {history.map((item, i) => <div className="detail" key={item.hash + i}><span>{item.label}</span><a href={EXPLORER_TX(item.hash)} target="_blank" rel="noreferrer">{item.hash.slice(0, 8)}…{item.hash.slice(-6)} ↗</a></div>)}
+            {history.map((item, i) => <div className="detail" key={item.hash + i}><span>{item.label} · {item.status}</span><a href={EXPLORER_TX(item.hash)} target="_blank" rel="noreferrer">{item.hash.slice(0, 8)}…{item.hash.slice(-6)} ↗</a></div>)}
           </div>}
         </div>
 
