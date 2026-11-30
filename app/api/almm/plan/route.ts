@@ -176,7 +176,7 @@ export async function POST(request: NextRequest) {
       if (!isInteger(width, 1, 20)) return fail("Range width harus 1 sampai 20 bin.");
       const totalBaseAmount = parseUnits(baseText, base.decimals);
       const totalQuoteAmount = parseUnits(quoteText, quote.decimals);
-      if (totalBaseAmount === 0n && totalQuoteAmount === 0n) return fail("Isi minimal satu jumlah token.");
+      if (totalBaseAmount === BigInt(0) && totalQuoteAmount === BigInt(0)) return fail("Isi minimal satu jumlah token.");
       const plan = await sdk.planCreateStrategyPosition({
         lowerBinId: state.activeId - width,
         upperBinId: state.activeId + width,
@@ -201,7 +201,7 @@ export async function POST(request: NextRequest) {
     if (action === "add-liquidity") {
       const { pool, sdk, state } = await sdkFor(body.pool);
       const tokenIdText = String(body.tokenId ?? "");
-      if (!/^\\d+$/.test(tokenIdText) || BigInt(tokenIdText) <= 0n) return fail("Position NFT ID tidak valid.");
+      if (!/^\\d+$/.test(tokenIdText) || BigInt(tokenIdText) <= BigInt(0)) return fail("Position NFT ID tidak valid.");
       const tokenId = BigInt(tokenIdText);
       const [base, quote] = await Promise.all([
         tokenInfo(client, state.baseToken), tokenInfo(client, state.quoteToken),
@@ -211,14 +211,14 @@ export async function POST(request: NextRequest) {
       if (!/^\\d+(\\.\\d+)?$/.test(baseText) || !/^\\d+(\\.\\d+)?$/.test(quoteText)) return fail("Jumlah token tidak valid.");
       const totalBaseAmount = parseUnits(baseText, base.decimals);
       const totalQuoteAmount = parseUnits(quoteText, quote.decimals);
-      if (totalBaseAmount === 0n && totalQuoteAmount === 0n) return fail("Isi minimal satu jumlah token.");
+      if (totalBaseAmount === BigInt(0) && totalQuoteAmount === BigInt(0)) return fail("Isi minimal satu jumlah token.");
       const context = await sdk.getPositionContext(tokenId, caller);
       const binIds: number[] = [];
       for (let id = context.lowerBinId; id <= context.upperBinId; id += 1) binIds.push(id);
       if (binIds.length === 0 || binIds.length > 64) return fail("Range posisi harus berisi 1 sampai 64 bin.");
       const plan = await sdk.planAddLiquidityByWeight({
         tokenId, caller, totalBaseAmount, totalQuoteAmount,
-        weights: binIds.map((binId) => ({ binId, baseWeight: 1n, quoteWeight: 1n })),
+        weights: binIds.map((binId) => ({ binId, baseWeight: BigInt(1), quoteWeight: BigInt(1) })),
         shareSlippageBps: 100, deadline,
       });
       const approvalPlans = await planERC20Approvals(client, caller, plan.approvalRequirements);
@@ -234,7 +234,7 @@ export async function POST(request: NextRequest) {
     if (action === "remove-liquidity") {
       const { pool, sdk } = await sdkFor(body.pool);
       const tokenIdText = String(body.tokenId ?? "");
-      if (!/^\\d+$/.test(tokenIdText) || BigInt(tokenIdText) <= 0n) return fail("Position NFT ID tidak valid.");
+      if (!/^\\d+$/.test(tokenIdText) || BigInt(tokenIdText) <= BigInt(0)) return fail("Position NFT ID tidak valid.");
       const shareBps = Number(body.shareBps);
       if (!isInteger(shareBps, 1, 10000)) return fail("Persentase penarikan harus 1 sampai 10000 bps.");
       const tokenId = BigInt(tokenIdText);
