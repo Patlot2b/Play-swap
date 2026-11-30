@@ -241,9 +241,7 @@ export async function POST(request: NextRequest) {
       const plan = await sdk.planRemovePositionLiquidity({
         tokenId, shareBps, caller, recipient: caller, deadline,
       });
-      const approvalPlans = await planERC20Approvals(client, caller, plan.approvalRequirements);
-      const approvalTransactions = approvalPlans.flatMap((item) => item.transactions);
-      for (const tx of approvalTransactions) await client.call({ account: caller, ...tx });
+      const approvalTransactions: Transaction[] = [];
       const transactions = plan.transactions;
       if (!Array.isArray(transactions) || transactions.length === 0) return fail("SDK tidak mengembalikan rencana penarikan yang valid.", 422);
       return NextResponse.json(json({
