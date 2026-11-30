@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
       const input = baseForQuote ? base : quote;
       const output = baseForQuote ? quote : base;
       const amountText = String(body.amountIn ?? "").trim();
-      if (!/^\\d+(\\.\\d+)?$/.test(amountText) || (amountText.split(".")[1]?.length ?? 0) > input.decimals) {
+      if (!/^\d+(\.\d+)?$/.test(amountText) || (amountText.split(".")[1]?.length ?? 0) > input.decimals) {
         return fail(`Jumlah input harus angka desimal dengan maksimal ${input.decimals} digit pecahan.`);
       }
       const includedAmountIn = parseUnits(amountText, input.decimals);
@@ -172,7 +172,7 @@ export async function POST(request: NextRequest) {
       const baseText = String(body.baseAmount ?? "0").trim();
       const quoteText = String(body.quoteAmount ?? "0").trim();
       const width = Number(body.width ?? 2);
-      if (!/^\\d+(\\.\\d+)?$/.test(baseText) || !/^\\d+(\\.\\d+)?$/.test(quoteText)) return fail("Jumlah token tidak valid.");
+      if (!/^\d+(\.\d+)?$/.test(baseText) || !/^\d+(\.\d+)?$/.test(quoteText)) return fail("Jumlah token tidak valid.");
       if (!isInteger(width, 1, 20)) return fail("Range width harus 1 sampai 20 bin.");
       const totalBaseAmount = parseUnits(baseText, base.decimals);
       const totalQuoteAmount = parseUnits(quoteText, quote.decimals);
@@ -201,14 +201,14 @@ export async function POST(request: NextRequest) {
     if (action === "add-liquidity") {
       const { pool, sdk, state } = await sdkFor(body.pool);
       const tokenIdText = String(body.tokenId ?? "");
-      if (!/^\\d+$/.test(tokenIdText) || BigInt(tokenIdText) <= BigInt(0)) return fail("Position NFT ID tidak valid.");
+      if (!/^\d+$/.test(tokenIdText) || BigInt(tokenIdText) <= BigInt(0)) return fail("Position NFT ID tidak valid.");
       const tokenId = BigInt(tokenIdText);
       const [base, quote] = await Promise.all([
         tokenInfo(client, state.baseToken), tokenInfo(client, state.quoteToken),
       ]);
       const baseText = String(body.baseAmount ?? "0").trim();
       const quoteText = String(body.quoteAmount ?? "0").trim();
-      if (!/^\\d+(\\.\\d+)?$/.test(baseText) || !/^\\d+(\\.\\d+)?$/.test(quoteText)) return fail("Jumlah token tidak valid.");
+      if (!/^\d+(\.\d+)?$/.test(baseText) || !/^\d+(\.\d+)?$/.test(quoteText)) return fail("Jumlah token tidak valid.");
       const totalBaseAmount = parseUnits(baseText, base.decimals);
       const totalQuoteAmount = parseUnits(quoteText, quote.decimals);
       if (totalBaseAmount === BigInt(0) && totalQuoteAmount === BigInt(0)) return fail("Isi minimal satu jumlah token.");
@@ -227,14 +227,14 @@ export async function POST(request: NextRequest) {
       if (approvalTransactions.length === 0) await client.call({ account: caller, ...plan.transaction });
       return NextResponse.json(json({
         ok: true, action, chainId, pool, tokenId, pair: { base, quote },
-        quote: plan.quote, approvalTransactions, transaction: plan.transaction,
+        deposits: plan.deposits, approvalTransactions, transaction: plan.transaction,
       }));
     }
 
     if (action === "remove-liquidity") {
       const { pool, sdk } = await sdkFor(body.pool);
       const tokenIdText = String(body.tokenId ?? "");
-      if (!/^\\d+$/.test(tokenIdText) || BigInt(tokenIdText) <= BigInt(0)) return fail("Position NFT ID tidak valid.");
+      if (!/^\d+$/.test(tokenIdText) || BigInt(tokenIdText) <= BigInt(0)) return fail("Position NFT ID tidak valid.");
       const shareBps = Number(body.shareBps);
       if (!isInteger(shareBps, 1, 10000)) return fail("Persentase penarikan harus 1 sampai 10000 bps.");
       const tokenId = BigInt(tokenIdText);
@@ -248,7 +248,7 @@ export async function POST(request: NextRequest) {
       if (!Array.isArray(transactions) || transactions.length === 0) return fail("SDK tidak mengembalikan rencana penarikan yang valid.", 422);
       return NextResponse.json(json({
         ok: true, action, chainId, pool, tokenId, shareBps,
-        quote: plan.quote, approvalTransactions, transactions,
+        approvalTransactions, transactions,
       }));
     }
 
