@@ -4,7 +4,6 @@
 import { useCallback, useState } from "react";
 
 const CHAIN_ID = 91342;
-const CHAIN_HEX = "0x1655e";
 const EXPLORER = "https://sepolia-explorer.giwa.io";
 const EXPLORER_TX = (hash: string) => `${EXPLORER}/tx/${hash}`;
 const EXPLORER_ADDRESS = (address: string) => `${EXPLORER}/address/${address}`;
@@ -23,8 +22,7 @@ type ApiResult = {
   ok: boolean; error?: string; chainId?: number; action?: string;
   transaction?: Tx; approvalTransactions?: Tx[]; predictedPool?: string;
   pool?: string; factory?: string; pair?: { base: TokenInfo; quote: TokenInfo };
-  base?: TokenInfo; quote?: TokenInfo; quoteResult?: unknown;
-  quote?: unknown; amountIn?: string; amountOut?: string; amountInLeft?: string;
+  base?: TokenInfo; quote?: unknown; transactions?: Tx[]; amountIn?: string; amountOut?: string; amountInLeft?: string;
   activeId?: number; currentFeeBps?: number; binStepBps?: number;
   reserves?: { base: string; quote: string; totalShares: string };
   [key: string]: unknown;
@@ -137,8 +135,8 @@ export default function Home() {
 
   async function executePlan(result: ApiResult, label: string) {
     const approvals = result.approvalTransactions ?? [];
-    const transactions = result.transaction ? [result.transaction] : [];
-    if (transactions.length !== 1) throw new Error("Rencana transaksi tidak lengkap.");
+    const transactions = result.transactions ?? (result.transaction ? [result.transaction] : []);
+    if (transactions.length === 0) throw new Error("Rencana transaksi tidak lengkap.");
     const confirmation = window.confirm(
       `${label}\n\nJaringan: GIWA Sepolia\nApproval yang diperlukan: ${approvals.length}\nTransaksi utama: 1\n\nWallet akan meminta konfirmasi untuk setiap transaksi. Lanjutkan?`,
     );
@@ -147,7 +145,9 @@ export default function Home() {
       await sendTransaction(approvals[i]!, `Token approval ${i + 1}/${approvals.length}`);
     }
     // Always simulate again after approvals; never rely on a pre-approval simulation.
-    await sendTransaction(transactions[0]!, label);
+    for (let i = 0; i < transactions.length; i += 1) {
+      await sendTransaction(transactions[i]!, transactions.length > 1 ? `${label} (${i + 1}/${transactions.length})` : label);
+    }
     setNotice(`${label} berhasil dikonfirmasi di GIWA Sepolia.`);
   }
 
