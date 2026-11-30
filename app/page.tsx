@@ -28,7 +28,8 @@ type ApiResult = {
   [key: string]: unknown;
 };
 type TokenInfo = { address: string; symbol: string; decimals: number };
-type HistoryItem = { label: string; hash: string; status: "confirmed" | "failed" };
+type HistoryItem = { label: string; hash: string; status: "pending" | "confirmed" | "failed" };
+type OwnedPosition = { tokenId: string; pool: string; lowerBinId: number; upperBinId: number };
 
 export default function Home() {
   const [account, setAccount] = useState("");
@@ -39,6 +40,8 @@ export default function Home() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [ownedPositions, setOwnedPositions] = useState<OwnedPosition[]>([]);
+  const [positionsLoaded, setPositionsLoaded] = useState(false);
   const [lastResult, setLastResult] = useState<ApiResult | null>(null);
 
   const [poolAddress, setPoolAddress] = useState("");
@@ -168,6 +171,31 @@ export default function Home() {
       const data = await response.json() as ApiResult;
       if (!response.ok || !data.ok) throw new Error(data.error || "Pool lookup gagal.");
       setPoolData(data); setLastResult(data);
+    });
+  }
+
+  async function loadMyPositions() {
+    await runAction("Load ALMM positions", async () => {
+      const owner = await refreshWallet();
+      const found: OwnedPosition[] = [];
+      let fromBlock: string | undefined;
+      let complete = false;
+      for (let page = 0; page < 100; page += 1) {
+        const params = new URLSearchParams({ owner });
+        if (fromBlock) params.set("fromBlock", fromBlock);
+        const response = await fetch(`/api/almm/positions?${params.toString()}`);
+        const data = await response.json() as {
+          ok: boolean; error?: string; positions?: OwnedPosition[]; nextFromBlock?: string | null;
+        };
+        if (!response.ok || !data.ok) throw new Error(data.error || "Gagal memuat posisi LP.");
+        found.push(...(data.positions ?? []));
+        if (!data.nextFromBlock) { complete = true; break; }
+        fromBlock = data.nextFromBlock;
+      }
+      if (!complete) throw new Error("Pemindaian belum selesai. Coba lagi setelah beberapa saat.");
+      setOwnedPositions(found);
+      setPositionsLoaded(true);
+      setNotice(found.length ? `Ditemukan ${found.length} posisi LP milik wallet.` : "Belum ada posisi ALMM yang ditemukan untuk wallet ini.");
     });
   }
 
@@ -304,6 +332,18 @@ export default function Home() {
 
           {tab === "liquidity" && <div className="panelBody">
             <div className="sectionHead"><div><span className="eyebrow">LP POSITIONS</span><h2>Manage liquidity</h2></div><span className="pill">ALMM</span></div>
+            <button className="actionButton secondaryButton" type="button" onClick={() => void loadMyPositions()} disabled={busy || !account}>Find my positions</button>
+            {positionsLoaded && <div className="positionList">
+              {ownedPositions.length === 0 && <p className="notice">No ALMM positions found for this wallet.</p>}
+              {ownedPositions.map(position => <div className="positionItem" key={position.tokenId}>
+                <div>
+                  <strong>Position #{position.tokenId}</strong>
+                  <div className="addressText">{position.pool}</div>
+                  <caption>Bins {position.lowerBinId} to {position.upperBinId}</caption>
+                </div>
+                <button className="smallAction" type="button" onClick={() => { setLpPool(position.pool); setPositionId(position.tokenId); }}>Use position</button>
+              </div>)}
+            </div>}
             <form className="preflightForm" onSubmit={createPosition}>
               <label>Pool address<input value={lpPool} onChange={e => setLpPool(e.target.value)} placeholder="0x..." required spellCheck={false} /></label>
               <div className="formGrid">
