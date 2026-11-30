@@ -1,6 +1,6 @@
 # Play Swap
 
-A GIWA Sepolia interface prototype powered by the official Ammora ALMM SDK.
+A GIWA Sepolia testnet DEX interface powered by the official Ammora ALMM SDK.
 
 ## Stack
 
@@ -12,28 +12,27 @@ A GIWA Sepolia interface prototype powered by the official Ammora ALMM SDK.
 ## Current implementation
 
 - Wallet connection and GIWA Sepolia chain detection.
-- Swap, Pools, and Create Pool sections.
-- Server-side, read-only ALMM pool-creation preflight at `POST /api/almm/preflight`.
+- Swap, Pools, Create Pool, and Liquidity sections.
 - Read-only ALMM pool-state lookup at `GET /api/almm/pool?pool=0x...`.
-- Token contract-code and ERC-20 metadata reads.
-- Ammora SDK `ALMMFactoryClient.planCreatePool` preflight and predicted pool address.
-- Ammora SDK `ALMMClient.getPoolState` and active-bin reserve reads.
-- GitHub Actions build workflow using Node.js 22.
-- No private keys, seed phrases, or server-side signing credentials.
+- Read-only ALMM preflight at `POST /api/almm/preflight`.
+- Transaction planning at `POST /api/almm/plan` for:
+  - Exact-input ALMM swap with a 50 bps slippage bound.
+  - Factory-backed pool creation.
+  - Strategy position creation around the active bin.
+  - Add liquidity to an existing position NFT.
+  - Remove liquidity from an existing position NFT.
+- ERC-20 metadata reads and exact SDK-generated approval requirements.
+- Browser-wallet transaction signing only; no server-side private keys or signing credentials.
+- Client-side transaction simulation before each wallet request and receipt-status checks.
+- Local-session transaction links to the GIWA Sepolia explorer.
 
-## Current limitations
+## Important limitations
 
-The preflight endpoint does not submit transactions, create pools, approve tokens, or move funds. A successful preflight is not an on-chain deployment or a complete runtime-code-hash audit. The pool inspector reads an address as an ALMM pool but does not yet prove its provenance against the reviewed Factory.
+This is an incremental testnet implementation, not a production-ready exchange. Pool discovery and NFT position enumeration are not yet implemented; users must supply an ALMM pool address and, for existing liquidity positions, a position NFT ID. The pool inspector is read-only and does not independently establish factory provenance. Write planners rely on the SDK's deployment profile and pool validation.
 
-Before enabling pool creation or swaps, the next steps are:
+The UI currently does not show a USD valuation, token list registry, multi-pool routing, price impact aggregation, or persistent transaction history. Swap quotes are indicative and can change before execution. Liquidity creation uses the SDK's strategy planner with a symmetric range around the active bin. Adding liquidity retains the position's existing bin range and weights. Removal follows the SDK's position-withdrawal planner.
 
-1. Complete official GIWA Sepolia deployment/runtime verification for the exact selected Ammora generation.
-2. Verify the Factory and all ALMM dependencies against reviewed runtime pins.
-3. Add Factory-backed pool discovery and provenance checks.
-4. Add SDK quote and transaction planners with browser-wallet signing only after deployment checks pass.
-5. Add liquidity management and swap flows with explicit user confirmation and transaction receipt verification.
-
-The preflight form accepts ERC-20 token addresses. Native ETH used for gas is not itself an ERC-20 token address; do not assume it is a supported quote asset.
+Before mainnet or production use, independently review the deployed Factory and dependency runtime code, deployment generation, token policies, transaction planners, RPC reliability, and explorer configuration. Do not treat a successful read or predicted pool address as proof of a reviewed deployment.
 
 ## Local development
 
@@ -44,9 +43,12 @@ npm install
 npm run dev
 ```
 
+Set `AMMORA_RPC_URL` only to a trusted GIWA Sepolia RPC if the SDK's published endpoint is unavailable. Never put a private key, seed phrase, or wallet secret in `.env`, frontend code, or Git.
+
 ## Safety
 
 - GIWA Sepolia testnet only.
-- Never put wallet secrets in frontend code or commit `.env`.
+- Use test tokens only.
 - Never share a private key or seed phrase.
+- Review every token approval and wallet confirmation.
 - A predicted pool address is not proof that a pool exists on-chain.
